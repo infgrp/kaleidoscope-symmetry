@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>만화경과 대칭</title>
+<meta name="description" content="거울 두세 장이 구슬 몇 개를 끝없는 무늬로 바꿉니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0b0c13; --ink: #eef0f8; --dim: #a9aec6; --gold: #ffd98a; --line: rgba(255,255,255,.14); --card: rgba(16,18,30,.8); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; overflow: hidden; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 34px rgba(0,0,0,.4); }
+#head { position: fixed; left: 14px; top: 14px; padding: 12px 16px; max-width: min(360px, 62vw); pointer-events: none; }
+#head h1 { margin: 0; font: 700 22px "Gowun Batang", serif; color: var(--gold); }
+#head p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+#panel { position: fixed; right: 14px; top: 14px; width: 292px; max-height: calc(100% - 28px); overflow: auto; padding: 14px 16px 16px; }
+#panel h2 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .04em; }
+#panel h2:first-child { margin-top: 0; }
+.row { margin: 9px 0; font-size: 13px; }
+.row label { display: flex; justify-content: space-between; gap: 8px; color: var(--dim); margin-bottom: 4px; }
+.row label b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--gold); margin: 0; }
+select { width: 100%; padding: 8px 10px; border-radius: 10px; background: #171a2a; color: var(--ink); border: 1px solid var(--line); font: inherit; }
+.btns { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0; }
+button.b { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1b1e30; color: var(--ink); font: 500 13px "Noto Sans KR", sans-serif; cursor: pointer; }
+button.b:hover { background: #262a42; }
+button.b.pri { background: var(--gold); color: #17140a; border-color: transparent; font-weight: 700; }
+button.b.on { outline: 2px solid var(--gold); }
+.stat { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.09); color: var(--dim); }
+.stat b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.note { font-size: 12.5px; color: var(--dim); line-height: 1.65; margin: 8px 0 0; }
+.note b { color: var(--gold); font-weight: 700; }
+#info { position: fixed; left: 14px; bottom: 14px; width: min(430px, calc(100% - 28px)); padding: 12px 16px; font-size: 13.5px; line-height: 1.7; color: #d5d9ea; }
+#info h3 { margin: 0 0 4px; font: 700 15px "Gowun Batang", serif; color: var(--gold); cursor: pointer; display: flex; justify-content: space-between; }
+#info.min > div { display: none; }
+#info b { color: var(--gold); }
+#panelBtn { display: none; }
+canvas.chart { width: 100%; height: 90px; background: #10121e; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 8px; }
+@media (max-width: 760px) {
+  #panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 44vh; }
+  #panel.min { max-height: 46px; overflow: hidden; }
+  #panelBtn { display: block; position: sticky; top: -14px; margin: -14px -16px 8px; padding: 12px 16px; width: calc(100% + 32px); background: #14172a; border: 0; border-bottom: 1px solid var(--line); color: var(--gold); font: 700 13px "Noto Sans KR"; text-align: left; z-index: 2; }
+  #info { top: 96px; bottom: auto; left: 8px; width: calc(100% - 16px); font-size: 12.5px; }
+  #head { left: 8px; top: 8px; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="head" class="card"><h1>만화경과 대칭</h1><p>거울 두세 장이 구슬 몇 개를 끝없는 무늬로 바꿉니다.</p></div>
+<div id="panel" class="card"><button id="panelBtn">⚙ 조절판 접기 · 펴기</button></div>
+<div id="info" class="card"><h3><span>ⓘ 거울이 만드는 대칭</span><span>▾</span></h3><div>거울 두 장을 각 θ 로 세우면 상이 <b>360° ÷ θ − 1</b>개 생겨, 실물과 함께 정다각형 모양으로 둘러섭니다. 각이 180° ÷ n 일 때만 상이 어긋나지 않고 딱 맞습니다. 거울 세 장으로 삼각기둥을 만들면 상이 평면 전체로 끝없이 퍼지는데, 빈틈없이 맞는 삼각형은 <b>정삼각형, 직각이등변삼각형, 30°-60°-90° 삼각형</b> 세 가지뿐입니다. 이렇게 생기는 무늬는 평면을 되풀이해 채우는 17가지 <b>벽지 무늬</b> 가운데 셋입니다.</div></div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ───────── 공용 틀: 장면 · 조명 · 조절판 ─────────
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0c13);
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.05, 400);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2b2a33, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(6, 12, 9); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -0.0004;
+scene.add(sun); scene.add(sun.target);
+const fill = new THREE.PointLight(0xffc98a, 30, 60, 1.6); fill.position.set(-8, 6, -6); scene.add(fill);
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const GOLD = 0xffd98a, SKY = 0x8fd0ff, PINK = 0xff8fb8, MINT = 0x8be8b0, LILAC = 0xc9b0ff, SLATE = 0x30323f;
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15, ...o });
+function addFloor(y = 0, size = 60) {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(size, size), std(0x15161d, { roughness: 0.9 }));
+  f.rotation.x = -Math.PI / 2; f.position.y = y; f.receiveShadow = true; scene.add(f);
+  const g = new THREE.GridHelper(size, size, 0x5a4c36, 0x24252f); g.position.y = y + 0.002; scene.add(g);
+  return f;
+}
+function textSprite(text, color = "#eef0f8", h = 0.5) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), F = '700 64px "Noto Sans KR", sans-serif';
+  g.font = F; cv.width = Math.ceil(g.measureText(text).width) + 24; cv.height = 84;
+  g.font = F; g.fillStyle = color; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(text, cv.width / 2, 44);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.scale.set(h * cv.width / cv.height, h, 1); return s;
+}
+function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse?.((m) => { m.geometry?.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.map?.dispose(); x.dispose(); }); }); } }
+
+const panel = document.getElementById("panel");
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+let btnRow = null;
+const ui = {
+  head(t) { btnRow = null; panel.appendChild(el("h2", "", t)); },
+  slider(label, min, max, step, val, fmt, fn) {
+    btnRow = null; const r = el("div", "row"), lb = el("label", "", `<span>${label}</span><b></b>`), inp = el("input");
+    Object.assign(inp, { type: "range", min, max, step, value: val }); r.append(lb, inp); panel.appendChild(r);
+    const show = () => { lb.lastChild.textContent = fmt(+inp.value); };
+    inp.addEventListener("input", () => { show(); fn(+inp.value); }); show();
+    return { get: () => +inp.value, set(v, fire = false) { inp.value = v; show(); if (fire) fn(+inp.value); }, row: r };
+  },
+  select(label, opts, val, fn) {
+    btnRow = null; const r = el("div", "row"), s = el("select");
+    r.appendChild(el("label", "", `<span>${label}</span>`));
+    for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.appendChild(o); }
+    s.value = val; s.addEventListener("change", () => fn(s.value)); r.appendChild(s); panel.appendChild(r);
+    return { get: () => s.value, set(v) { s.value = v; } };
+  },
+  button(label, fn, pri = false) {
+    if (!btnRow) { btnRow = el("div", "btns"); panel.appendChild(btnRow); }
+    const b = el("button", "b" + (pri ? " pri" : ""), label); b.addEventListener("click", () => fn(b)); btnRow.appendChild(b); return b;
+  },
+  toggle(label, val, fn) { const b = ui.button(label, () => { val = !val; b.classList.toggle("on", val); fn(val); }); b.classList.toggle("on", val); return { get: () => val, set(v) { val = v; b.classList.toggle("on", v); } }; },
+  stat(label) { btnRow = null; const s = el("div", "stat", `<span>${label}</span><b>–</b>`); panel.appendChild(s); return (t) => { s.lastChild.textContent = t; }; },
+  note(html) { btnRow = null; const n = el("p", "note", html); panel.appendChild(n); return n; },
+  chart() { btnRow = null; const c = el("canvas", "chart"); c.width = 520; c.height = 180; panel.appendChild(c); return c; },
+};
+document.getElementById("panelBtn").onclick = () => panel.classList.toggle("min");
+const infoEl = document.getElementById("info"); infoEl.querySelector("h3").onclick = () => infoEl.classList.toggle("min");
+if (innerWidth < 760) infoEl.classList.add("min");
+const frames = []; const onFrame = (f) => frames.push(f);
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const f of frames) f(dt, t);
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+
+// ───────── 체험관 ─────────
+addFloor(-0.02, 80);
+const TAU = Math.PI * 2, S3 = Math.sqrt(3);
+// 2차원 닮음 없는 변환 [a b c d tx ty] : (x, y) → (a x + b y + tx, c x + d y + ty)
+const mul = (T, U) => [T[0] * U[0] + T[1] * U[2], T[0] * U[1] + T[1] * U[3], T[2] * U[0] + T[3] * U[2], T[2] * U[1] + T[3] * U[3], T[0] * U[4] + T[1] * U[5] + T[4], T[2] * U[4] + T[3] * U[5] + T[5]];
+const app = (T, p) => [T[0] * p[0] + T[1] * p[1] + T[4], T[2] * p[0] + T[3] * p[1] + T[5]];
+function mirror(P, Q) {           // 직선 PQ 에 대한 대칭
+  const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), dx = (Q[0] - P[0]) / L, dy = (Q[1] - P[1]) / L;
+  const a = 2 * dx * dx - 1, b = 2 * dx * dy, d = 2 * dy * dy - 1;
+  return [a, b, b, d, P[0] - (a * P[0] + b * P[1]), P[1] - (b * P[0] + d * P[1])];
+}
+const MODES = {
+  book: ["거울 두 장 (거울 책)"], t60: ["거울 세 장 · 정삼각형"], t45: ["거울 세 장 · 직각이등변삼각형"], t30: ["거울 세 장 · 30°-60°-90°"],
+};
+let mode = "book", n = 3, showLines = true, move = true;
+let region = [], mirrors = [], G = [], beads = [];
+const grp = new THREE.Group(); scene.add(grp);
+const MAXI = 6000;
+const geos = [new THREE.SphereGeometry(0.2, 18, 14), new THREE.BoxGeometry(0.34, 0.34, 0.34), new THREE.OctahedronGeometry(0.27), new THREE.ConeGeometry(0.2, 0.42, 5), new THREE.TorusGeometry(0.17, 0.07, 10, 20)];
+const meshes = geos.map((g) => { const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.25, side: THREE.DoubleSide }), MAXI); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+const COLS = [0xffd98a, 0x8fd0ff, 0xff8fb8, 0x8be8b0, 0xc9b0ff, 0xff9f6b, 0xffffff];
+
+function build() {
+  clearGroup(grp);
+  let Rr = 9.5;
+  if (mode === "book") {
+    const al = Math.PI / n, R = 3.2; region = [[0, 0]];
+    for (let i = 0; i <= 10; i++) region.push([R * Math.cos((al * i) / 10), R * Math.sin((al * i) / 10)]);
+    mirrors = [[[0, 0], [1, 0]], [[0, 0], [Math.cos(al), Math.sin(al)]]];
+    camera.position.set(-1.5, 6.5, 8.5); controls.target.set(0, 0.3, 0);
+  } else {
+    region = mode === "t60" ? [[0, 0], [2.4, 0], [1.2, 1.2 * S3]] : mode === "t45" ? [[0, 0], [2.4, 0], [0, 2.4]] : [[0, 0], [1.5 * S3, 0], [0, 1.5]];
+    const c = region.reduce((s, p) => [s[0] + p[0] / 3, s[1] + p[1] / 3], [0, 0]); region = region.map((p) => [p[0] - c[0], p[1] - c[1]]);
+    mirrors = region.map((p, i) => [p, region[(i + 1) % region.length]]);
+    camera.position.set(0, 15, 9); controls.target.set(0, 0, 0);
+  }
+  // 대칭 변환을 너비 우선으로 모은다
+  const refl = mirrors.map(([P, Q]) => mirror(P, Q)), cen = region.reduce((s, p) => [s[0] + p[0] / region.length, s[1] + p[1] / region.length], [0, 0]);
+  const key = (T) => { const q = app(T, cen), q2 = app(T, [cen[0] + 0.37, cen[1] + 0.11]); return [q[0], q[1], q2[0], q2[1]].map((v) => Math.round(v * 200)).join(","); };
+  G = [[1, 0, 0, 1, 0, 0]]; const seen = new Set([key(G[0])]);
+  for (let i = 0; i < G.length && G.length < 420; i++) for (const r of refl) {
+    const T = mul(G[i], r), k = key(T), q = app(T, cen);
+    if (seen.has(k) || Math.hypot(q[0], q[1]) > Rr) continue; seen.add(k); G.push(T);
+  }
+  // 거울(진짜 영역의 벽)
+  const hgt = mode === "book" ? 2.6 : 1.5;
+  mirrors.forEach(([P, Q]) => {
+    const len = mode === "book" ? 3.4 : Math.hypot(Q[0] - P[0], Q[1] - P[1]), a = Math.atan2(Q[1] - P[1], Q[0] - P[0]);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, hgt), new THREE.MeshPhysicalMaterial({ color: 0xbfe2ff, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+    m.position.set(P[0] + (Math.cos(a) * len) / 2, hgt / 2, P[1] + (Math.sin(a) * len) / 2); m.rotation.y = -a; grp.add(m);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0xffffff })); e.position.copy(m.position); e.rotation.copy(m.rotation); grp.add(e);
+  });
+  // 거울선의 상
+  const seg = []; for (const T of G) for (const [P, Q] of mirrors) { const p = app(T, P), q0 = mode === "book" ? [P[0] + (Q[0] - P[0]) * 3.2, P[1] + (Q[1] - P[1]) * 3.2] : Q, q = app(T, q0); seg.push(p[0], 0.012, p[1], q[0], 0.012, q[1]); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
+  const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.5 })); lines.name = "lines"; lines.visible = showLines; grp.add(lines);
+  // 진짜 영역 바닥
+  const sh = new THREE.Shape(); region.forEach(([x, y], i) => (i ? sh.lineTo(x, -y) : sh.moveTo(x, -y))); sh.closePath();
+  const fl = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.008; grp.add(fl);
+  shake();
+  if (mode === "book") { sAng((180 / n).toFixed(1) + "°"); sCnt(`${G.length}개 = 실물 1 + 상 ${G.length - 1}`); sSym(`정${n}각형의 대칭 (D${n})`); }
+  else { sAng(mode === "t60" ? "60° · 60° · 60°" : mode === "t45" ? "45° · 45° · 90°" : "30° · 60° · 90°"); sCnt("끝없이 (보이는 것 " + G.length + "개)"); sSym(mode === "t60" ? "벽지 무늬 p3m1" : mode === "t45" ? "벽지 무늬 p4m" : "벽지 무늬 p6m"); }
+}
+function inside(p) { for (let i = 0; i < region.length; i++) { const a = region[i], b = region[(i + 1) % region.length]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) < 0.02) return false; } return true; }
+function shake() {
+  beads = []; const lo = [Math.min(...region.map((p) => p[0])), Math.min(...region.map((p) => p[1]))], hi = [Math.max(...region.map((p) => p[0])), Math.max(...region.map((p) => p[1]))];
+  const want = mode === "book" ? Math.max(3, Math.min(8, Math.round(24 / n))) : 7;
+  for (let tries = 0; beads.length < want && tries < 4000; tries++) {
+    const p = [lo[0] + Math.random() * (hi[0] - lo[0]), lo[1] + Math.random() * (hi[1] - lo[1])]; if (!inside(p)) continue;
+    const a = Math.random() * TAU, sc = mode === "book" ? Math.min(1, 3.2 / n + 0.35) : 0.9;
+    beads.push({ p, v: [Math.cos(a) * 0.35, Math.sin(a) * 0.35], k: beads.length % geos.length, c: new THREE.Color(COLS[(Math.random() * COLS.length) | 0]), s: sc * (0.7 + Math.random() * 0.5), w: (Math.random() - 0.5) * 2, r: Math.random() * TAU });
+  }
+}
+const M4 = new THREE.Matrix4(), L4 = new THREE.Matrix4(), E = new THREE.Euler(), Q4 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), dim = new THREE.Color();
+onFrame((dt) => {
+  if (move) for (const b of beads) {
+    b.p[0] += b.v[0] * dt; b.p[1] += b.v[1] * dt; b.r += b.w * dt;
+    for (let i = 0; i < region.length; i++) {       // 벽에 닿으면 튕긴다
+      const a = region[i], c = region[(i + 1) % region.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = -(c[1] - a[1]) / L, ny = (c[0] - a[0]) / L;
+      const dist = (b.p[0] - a[0]) * nx + (b.p[1] - a[1]) * ny, vn = b.v[0] * nx + b.v[1] * ny, rad = 0.16 * b.s;
+      if (dist < rad && vn < 0) { b.v[0] -= 2 * vn * nx; b.v[1] -= 2 * vn * ny; b.p[0] += (rad - dist) * nx; b.p[1] += (rad - dist) * ny; }
+    }
+  }
+  const cnt = geos.map(() => 0);
+  G.forEach((T, gi) => {
+    M4.set(T[0], 0, T[1], T[4], 0, 1, 0, 0, T[2], 0, T[3], T[5], 0, 0, 0, 1);
+    for (const b of beads) {
+      E.set(b.r * 0.6, b.r, 0); Q4.setFromEuler(E); L4.compose(V1.set(b.p[0], 0.3 * b.s + 0.02, b.p[1]), Q4, V2.setScalar(b.s)); L4.premultiply(M4);
+      const m = meshes[b.k], i = cnt[b.k]++; if (i >= MAXI) continue;
+      m.setMatrixAt(i, L4); m.setColorAt(i, gi ? dim.copy(b.c).multiplyScalar(0.72) : b.c);
+    }
+  });
+  meshes.forEach((m, k) => { m.count = Math.min(cnt[k], MAXI); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+});
+
+ui.head("거울 놓기");
+ui.select("거울", Object.entries(MODES).map(([k, v]) => [k, v[0]]), mode, (v) => { mode = v; nRow.row.style.display = v === "book" ? "" : "none"; build(); });
+const nRow = ui.slider("거울 사이 각", 2, 12, 1, n, (v) => `${(180 / v).toFixed(1)}°  (180° ÷ ${v})`, (v) => { n = v; build(); });
+ui.button("구슬 흔들기", () => shake(), true);
+ui.toggle("구슬 움직이기", true, (v) => { move = v; });
+ui.toggle("거울선 보기", true, (v) => { showLines = v; const l = grp.getObjectByName("lines"); if (l) l.visible = v; });
+ui.head("지금 무늬");
+const sAng = ui.stat("거울 각"), sCnt = ui.stat("보이는 구슬 묶음"), sSym = ui.stat("대칭");
+ui.note("<b>금색 바닥</b>이 진짜 구슬이 있는 곳이고, 나머지는 모두 거울에 비친 상입니다(조금 어둡게 칠했습니다). 진짜 구슬 몇 개가 어떻게 큰 무늬가 되는지 살펴보세요.");
+build();
+
+loop();
+</script>
+<script id="gallery-back">(function(){try{
+var emb=window.top!==window,K="fromMathCenter",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/math-3d-center/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/math-3d-center/.test(r)}}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/math-3d-center/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+a.draggable=false;a.title="끌어서 옮길 수 있어요";a.style.touchAction="none";a.style.userSelect="none";a.style.webkitUserSelect="none";a.style.cursor="pointer";
+var P=null,st=null,mv=false,PK="mc.backPos";try{P=JSON.parse(localStorage.getItem(PK))}catch(e){}
+function put(){if(!P||typeof P.x!=="number")return;var w=a.offsetWidth||170,h=a.offsetHeight||38,W=innerWidth,H=innerHeight;
+a.style.left=Math.min(Math.max(P.x*W,w/2+6),Math.max(w/2+6,W-w/2-6))+"px";a.style.top=Math.min(Math.max(P.y*H,h/2+6),Math.max(h/2+6,H-h/2-6))+"px";a.style.transform="translate(-50%,-50%)";}
+a.addEventListener("pointerdown",function(e){if(e.button)return;var r=a.getBoundingClientRect();st={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,id:e.pointerId};mv=false});
+a.addEventListener("pointermove",function(e){if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x,dy=e.clientY-st.y;if(!mv){if(Math.sqrt(dx*dx+dy*dy)<8)return;mv=true;try{a.setPointerCapture(st.id)}catch(x){}}P={x:(st.cx+dx)/innerWidth,y:(st.cy+dy)/innerHeight};put()});
+function end(){if(!st)return;st=null;if(mv){try{localStorage.setItem(PK,JSON.stringify(P))}catch(x){}setTimeout(function(){mv=false},0)}}
+a.addEventListener("pointerup",end);a.addEventListener("pointercancel",end);
+a.addEventListener("click",function(e){if(mv){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener("resize",put);
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();put();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
+</body>
+</html>
